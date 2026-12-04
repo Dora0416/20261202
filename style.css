@@ -1,0 +1,105 @@
+html, body { /* 設定網頁全螢幕基礎樣式 */
+  width: 100%; /* 讓頁面填滿瀏覽器寬度 */
+  height: 100%; /* 讓頁面填滿瀏覽器高度 */
+  margin: 0; /* 移除瀏覽器預設外距 */
+  padding: 0; /* 移除瀏覽器預設內距 */
+  overflow: hidden; /* 避免場景畫布產生捲軸 */
+  background: #d9f3fb; /* 設定與天空一致的淡藍色底色 */
+  font-family: system-ui, sans-serif; /* 使用系統介面字型 */
+} /* 結束網頁基礎樣式 */
+canvas { /* 設定 2D 與 3D 畫布顯示方式 */
+  display: block; /* 移除畫布底部的行內空白 */
+} /* 結束畫布樣式 */
+#player-panel { /* 設定玩家角色設定面板外觀 */
+  position: fixed; /* 讓設定面板固定於視窗 */
+  z-index: 4; /* 將面板放在場景與 p5 標籤上方 */
+  left: 20px; /* 將面板靠齊視窗左側 */
+  bottom: 20px; /* 將面板靠齊視窗下方 */
+  box-sizing: border-box; /* 將邊框與內距納入面板寬度 */
+  width: 270px; /* 設定面板最大寬度 */
+  padding: 16px 18px; /* 設定面板內距 */
+  border: 1px solid rgba(255, 255, 255, 0.72); /* 加入柔和的淺色邊框 */
+  border-radius: 18px; /* 將面板角落圓滑化 */
+  background: rgba(255, 255, 255, 0.93); /* 設定半透明白色面板 */
+  box-shadow: 0 10px 30px rgba(34, 79, 91, 0.18); /* 加入柔和浮起陰影 */
+  color: #23454d; /* 設定面板文字顏色 */
+  font-size: 13px; /* 設定面板基本字級 */
+} /* 結束設定面板外觀 */
+#player-panel h2 { /* 設定角色設定標題 */
+  margin: 0 0 10px; /* 調整標題周圍間距 */
+  font-size: 17px; /* 放大面板標題 */
+} /* 結束面板標題樣式 */
+.setting-field { /* 設定暱稱欄位標籤 */
+  display: block; /* 讓欄位標籤單獨佔一行 */
+  margin-bottom: 5px; /* 分隔欄位名稱與輸入框 */
+  font-weight: 600; /* 強調欄位名稱 */
+} /* 結束暱稱標籤樣式 */
+#player-nickname { /* 設定暱稱輸入框 */
+  box-sizing: border-box; /* 將輸入框內距納入寬度 */
+  width: 100%; /* 讓輸入框填滿面板 */
+  height: 34px; /* 設定輸入框高度 */
+  padding: 0 10px; /* 設定輸入文字內距 */
+  border: 1px solid #d5e5e5; /* 設定柔和的輸入框邊框 */
+  border-radius: 9px; /* 圓滑化輸入框角落 */
+  background: #f8fcfb; /* 設定輸入框底色 */
+  color: #23454d; /* 設定輸入文字顏色 */
+  font: inherit; /* 沿用面板字型 */
+} /* 結束暱稱輸入框樣式 */
+.setting-colors { /* 設定雙色選擇器排列 */
+  display: grid; /* 使用格線排列選擇器 */
+  grid-template-columns: 1fr 1fr; /* 讓兩種顏色設定平分寬度 */
+  gap: 10px; /* 設定兩個選擇器間距 */
+  margin: 11px 0; /* 設定顏色設定區上下間距 */
+} /* 結束顏色選擇器排列 */
+.color-field { /* 設定顏色選擇器標籤 */
+  display: flex; /* 將文字與色塊放在同一列 */
+  align-items: center; /* 垂直置中排列內容 */
+  justify-content: space-between; /* 將色塊靠齊欄位右側 */
+  gap: 6px; /* 設定文字與色塊間距 */
+  font-size: 12px; /* 設定顏色欄位字級 */
+} /* 結束顏色欄位樣式 */
+.color-field input { /* 設定顏色選擇器尺寸 */
+  width: 34px; /* 設定色塊寬度 */
+  height: 28px; /* 設定色塊高度 */
+  padding: 1px; /* 保留色塊外框空間 */
+  border: 1px solid #d5e5e5; /* 設定色塊邊框 */
+  border-radius: 7px; /* 圓滑化色塊邊角 */
+  background: white; /* 設定色塊外框底色 */
+  cursor: pointer; /* 提示色塊可以互動 */
+} /* 結束顏色選擇器樣式 */
+.setting-options { /* 設定配件核取方塊排列 */
+  display: flex; /* 將配件選項排列在同一列 */
+  flex-wrap: wrap; /* 空間不足時允許選項換行 */
+  gap: 8px 12px; /* 設定選項間距 */
+} /* 結束配件選項排列 */
+.setting-check { /* 設定配件核取方塊標籤 */
+  display: inline-flex; /* 將核取方塊和文字並排 */
+  align-items: center; /* 垂直置中核取方塊和文字 */
+  gap: 4px; /* 設定核取方塊和文字間距 */
+  cursor: pointer; /* 提示選項可以互動 */
+} /* 結束配件核取方塊樣式 */
+.setting-check input { /* 設定核取方塊主題色 */
+  accent-color: #3a9d83; /* 將勾選顏色設為花園綠 */
+} /* 結束核取方塊主題色 */
+#player-panel p { /* 設定面板底部操作提示 */
+  margin: 11px 0 0; /* 設定提示文字上方間距 */
+  color: #638087; /* 使用柔和的輔助文字顏色 */
+  font-size: 11px; /* 設定提示文字字級 */
+} /* 結束面板操作提示樣式 */
+#network-status { /* 設定多人連線狀態文字 */
+  font-weight: 600; /* 強調伺服器連線狀態 */
+} /* 結束多人連線狀態樣式 */
+#network-status.network-online { /* 設定成功連線時的狀態顏色 */
+  color: #287b60; /* 使用綠色代表多人連線成功 */
+} /* 結束成功連線顏色樣式 */
+#network-status.network-error { /* 設定連線或伺服器錯誤時的狀態顏色 */
+  color: #b34d4d; /* 使用紅色顯示連線問題 */
+} /* 結束連線錯誤顏色樣式 */
+@media (max-width: 600px) { /* 為小螢幕調整設定面板 */
+  #player-panel { /* 設定小螢幕面板位置 */
+    left: 12px; /* 縮小面板左側留白 */
+    bottom: 12px; /* 縮小面板下方留白 */
+    width: min(270px, calc(100vw - 24px)); /* 避免面板超出小螢幕 */
+    padding: 12px 14px; /* 縮小小螢幕面板內距 */
+  } /* 結束小螢幕面板位置 */
+} /* 結束小螢幕響應式調整 */

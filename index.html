@@ -1,0 +1,32 @@
+<!doctype html> <!-- 指定使用 HTML5 文件格式 -->
+<html lang="zh-Hant"> <!-- 設定網頁語言為繁體中文 -->
+<head> <!-- 開始網頁標頭 -->
+  <meta charset="utf-8"> <!-- 使用 UTF-8 顯示繁體中文 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- 支援手機與平板的響應式畫面 -->
+  <title>漂浮花園｜3D 城市公園</title> <!-- 設定瀏覽器分頁標題 -->
+  <link rel="stylesheet" href="style.css"> <!-- 載入場景頁面樣式 -->
+  <script src="libraries/p5.min.js"></script> <!-- 載入專案內的 p5.js -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script> <!-- 載入 Three.js 3D 引擎 -->
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" defer></script> <!-- 載入多人連線用的 Socket.IO 客戶端 -->
+  <script src="scene.js"></script> <!-- 載入 Three.js 場景與控制程式 -->
+  <script src="sketch.js" defer></script> <!-- 載入 p5.js 介面與動畫入口 -->
+</head> <!-- 結束網頁標頭 -->
+<body> <!-- 開始網頁內容 -->
+  <aside id="player-panel" aria-label="玩家角色設定"> <!-- 建立玩家角色設定面板 -->
+    <h2>我的小旅人</h2> <!-- 顯示角色設定標題 -->
+    <label class="setting-field" for="player-nickname">玩家暱稱</label> <!-- 顯示暱稱欄位標籤 -->
+    <input id="player-nickname" type="text" maxlength="12" value="小旅人" placeholder="輸入暱稱"> <!-- 提供玩家暱稱輸入欄 -->
+    <div class="setting-colors"> <!-- 建立服裝與頭髮顏色設定區 -->
+      <label class="color-field" for="shirt-color">上衣顏色<input id="shirt-color" type="color" value="#5579c4"></label> <!-- 提供上衣顏色選擇器 -->
+      <label class="color-field" for="hair-color">頭髮顏色<input id="hair-color" type="color" value="#59423a"></label> <!-- 提供頭髮顏色選擇器 -->
+    </div> <!-- 結束顏色設定區 -->
+    <div class="setting-options"> <!-- 建立角色配件設定區 -->
+      <label class="setting-check"><input id="wear-hat" type="checkbox">戴帽子</label> <!-- 提供帽子開關 -->
+      <label class="setting-check"><input id="carry-backpack" type="checkbox">背背包</label> <!-- 提供背包開關 -->
+      <label class="setting-check"><input id="bring-pet" type="checkbox">帶寵物</label> <!-- 提供寵物開關 -->
+    </div> <!-- 結束角色配件設定區 -->
+    <p>點地面移動，走進橘圈答對數學題完成集章。</p> <!-- 顯示角色移動與數學答題提示 -->
+    <p id="network-status" aria-live="polite">正在連線至多人伺服器…</p> <!-- 顯示多人伺服器連線狀態 -->
+  </aside> <!-- 結束玩家角色設定面板 -->
+</body> <!-- 結束網頁內容 -->
+</html> <!-- 結束 HTML 文件 -->
