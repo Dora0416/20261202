@@ -24,8 +24,8 @@ let keyboardMovement = { up: false, down: false, left: false, right: false }; //
 let clickRaycaster; // 保存用於點擊地面的射線
 let groundPlane; // 保存用於滑鼠地點選取的水平平面
 let clockSeconds = 0; // 累計場景動畫時間
-const SERVER_URL = 'synology.me'; // 設定多人遊戲伺服器網域名稱
-const SERVER_ORIGIN = "https://" + SERVER_URL; // 使用 HTTPS 連線至 Synology 主機
+const SERVER_URL = ""; // 留空時連線至目前網站同源伺服器，公開部署時填入伺服器網域
+const SERVER_ORIGIN = SERVER_URL ? (window.location.protocol === "https:" ? "https://" : "http://") + SERVER_URL : window.location.origin; // 依部署網址決定多人伺服器連線來源
 const PLAYER_CHARACTER_ID = 0; // 設定目前玩家角色編號
 let multiplayerSocket = null; // 保存 Socket.IO 多人連線
 let remotePlayers = new Map(); // 保存其他玩家的 3D 角色模型
@@ -144,6 +144,10 @@ function setNetworkStatus(message, state) { // 更新角色面板中的多人連
   status.classList.toggle("network-error", state === "error"); // 連線失敗時套用紅色狀態樣式
 } // 結束多人連線狀態更新
 function connectMultiplayer() { // 建立至 Synology 主機的 Socket.IO 連線
+  if (!SERVER_URL && window.location.hostname.endsWith("github.io")) { // GitHub Pages 僅提供靜態網頁而沒有 Node.js 伺服器
+    setNetworkStatus("GitHub Pages 沒有多人伺服器；本機請執行 npm start 測試", "error"); // 清楚說明 GitHub Pages 的伺服器限制
+    return; // 未設定公開伺服器網址時不連線至靜態網站
+  } // 結束 GitHub Pages 伺服器檢查
   if (typeof window.io !== "function") { // 確認 Socket.IO 客戶端已成功載入
     setNetworkStatus("多人連線元件載入失敗", "error"); // 明確顯示客戶端函式庫錯誤
     return; // 保留單機場景並略過連線
@@ -174,7 +178,7 @@ function connectMultiplayer() { // 建立至 Synology 主機的 Socket.IO 連線
     setNetworkStatus(message, "error"); // 在角色面板顯示伺服器訊息
   }); // 結束伺服器錯誤處理
   multiplayerSocket.on("connect_error", () => { // 處理無法連線或 HTTPS 設定錯誤
-    setNetworkStatus("連線失敗，請檢查 Synology HTTPS 與伺服器狀態", "error"); // 提示檢查公開連線設定
+    setNetworkStatus("無法連線至 " + SERVER_ORIGIN + "。請先執行 npm start，再開啟 http://localhost:3000/", "error"); // 顯示實際伺服器位址與本機啟動方式
   }); // 結束連線錯誤處理
   multiplayerSocket.on("disconnect", () => { // 處理伺服器連線中斷
     clearRemotePlayers(); // 移除已離線的其他玩家模型

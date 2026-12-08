@@ -16,7 +16,7 @@ const players = new Map(); // 在記憶體保存目前在線玩家
 const leaderboard = []; // 在記憶體保存本局完成排行榜
 let nextFinishOrder = 1; // 保存下一個完成順序編號
 let roundStartedAt = Date.now(); // 以伺服器時間記錄本局開始時間
-const allowedOrigins = (process.env.ALLOW_ORIGIN || "").split(",").map((origin) => origin.trim()).filter(Boolean).map((origin) => new URL(origin).origin); // 讀取並正規化允許連線的跨網域網址
+const allowedOrigins = (process.env.ALLOW_ORIGIN || "https://dora0416.github.io").split(",").map((origin) => origin.trim()).filter(Boolean).map((origin) => new URL(origin).origin); // 預設允許專案 GitHub Pages，並正規化環境變數中的來源網址
 const allowedOriginSet = new Set(allowedOrigins); // 建立允許跨網域來源的快速查找集合
 const io = new Server(server, { maxHttpBufferSize: 16 * 1024, cors: { origin: allowedOrigins }, allowRequest: (request, callback) => { // 建立限制來源與封包大小的 Socket.IO 伺服器
   const requestOrigin = request.headers.origin; // 讀取瀏覽器傳來的來源網址
