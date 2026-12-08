@@ -95,6 +95,57 @@ canvas { /* 設定 2D 與 3D 畫布顯示方式 */
 #network-status.network-error { /* 設定連線或伺服器錯誤時的狀態顏色 */
   color: #b34d4d; /* 使用紅色顯示連線問題 */
 } /* 結束連線錯誤顏色樣式 */
+#chat-panel { /* 設定多人聊天室面板位置與外觀 */
+  position: fixed; /* 讓聊天室固定顯示在畫面上 */
+  z-index: 4; /* 將聊天室放在場景和 p5 標籤上方 */
+  right: 20px; /* 將聊天室靠齊視窗右側 */
+  bottom: 20px; /* 將聊天室靠齊視窗下方 */
+  box-sizing: border-box; /* 將邊框與內距納入面板尺寸 */
+  width: 280px; /* 設定聊天室面板寬度 */
+  padding: 10px; /* 設定聊天室面板內距 */
+  border: 1px solid rgba(255, 255, 255, 0.8); /* 加入柔和的淺色邊框 */
+  border-radius: 14px; /* 圓滑化聊天室面板角落 */
+  background: rgba(255, 255, 255, 0.94); /* 設定半透明白色背景 */
+  box-shadow: 0 8px 24px rgba(34, 79, 91, 0.16); /* 加入柔和面板陰影 */
+} /* 結束聊天室面板外觀 */
+#chat-log { /* 設定多人聊天訊息區 */
+  display: flex; /* 讓聊天訊息垂直排列 */
+  flex-direction: column; /* 由上往下顯示聊天訊息 */
+  gap: 4px; /* 分隔各行聊天訊息 */
+  height: 128px; /* 限制聊天訊息區高度 */
+  overflow-y: auto; /* 訊息過多時允許垂直捲動 */
+  color: #365b63; /* 設定聊天訊息文字顏色 */
+  font-size: 12px; /* 設定聊天訊息字級 */
+  overflow-wrap: anywhere; /* 長訊息在面板內自動換行 */
+} /* 結束聊天訊息區樣式 */
+.chat-system { /* 設定伺服器系統訊息 */
+  color: #73888b; /* 使用柔和文字顏色區分系統訊息 */
+  font-style: italic; /* 以斜體顯示系統訊息 */
+} /* 結束系統訊息樣式 */
+#chat-form { /* 設定聊天輸入列排列 */
+  display: flex; /* 將輸入欄與按鈕排列在同一列 */
+  gap: 6px; /* 分隔輸入欄與送出按鈕 */
+  margin-top: 8px; /* 與聊天記錄保持距離 */
+} /* 結束聊天輸入列排列 */
+#chat-input { /* 設定聊天文字輸入框 */
+  min-width: 0; /* 允許輸入欄縮小至面板內 */
+  flex: 1; /* 讓輸入欄填滿可用寬度 */
+  box-sizing: border-box; /* 將邊框與內距納入寬度 */
+  height: 34px; /* 設定輸入欄高度 */
+  padding: 0 9px; /* 設定輸入文字內距 */
+  border: 1px solid #d5e5e5; /* 設定柔和的輸入框邊框 */
+  border-radius: 8px; /* 圓滑化輸入框角落 */
+  color: #23454d; /* 設定輸入文字顏色 */
+  font: inherit; /* 沿用網頁字型 */
+} /* 結束聊天輸入框樣式 */
+#chat-form button { /* 設定聊天送出按鈕 */
+  padding: 0 12px; /* 設定按鈕左右內距 */
+  border: 0; /* 移除按鈕預設邊框 */
+  border-radius: 8px; /* 圓滑化按鈕角落 */
+  background: #3a9d83; /* 設定花園綠按鈕底色 */
+  color: white; /* 設定按鈕文字為白色 */
+  cursor: pointer; /* 提示按鈕可以點擊 */
+} /* 結束聊天送出按鈕樣式 */
 @media (max-width: 600px) { /* 為小螢幕調整設定面板 */
   #player-panel { /* 設定小螢幕面板位置 */
     left: 12px; /* 縮小面板左側留白 */
@@ -102,4 +153,13 @@ canvas { /* 設定 2D 與 3D 畫布顯示方式 */
     width: min(270px, calc(100vw - 24px)); /* 避免面板超出小螢幕 */
     padding: 12px 14px; /* 縮小小螢幕面板內距 */
   } /* 結束小螢幕面板位置 */
+  #chat-panel { /* 將小螢幕聊天室移至右上角 */
+    top: 12px; /* 將聊天室靠齊視窗上方 */
+    right: 12px; /* 縮小聊天室右側留白 */
+    bottom: auto; /* 移除聊天室下方定位 */
+    width: min(280px, calc(100vw - 24px)); /* 避免聊天室超出小螢幕 */
+  } /* 結束小螢幕聊天室位置 */
+  #chat-log { /* 縮小小螢幕聊天訊息區 */
+    height: 90px; /* 減少聊天訊息區高度 */
+  } /* 結束小螢幕聊天訊息區樣式 */
 } /* 結束小螢幕響應式調整 */

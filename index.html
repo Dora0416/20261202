@@ -7,8 +7,8 @@
   <link rel="stylesheet" href="style.css"> <!-- 載入場景頁面樣式 -->
   <script src="libraries/p5.min.js"></script> <!-- 載入專案內的 p5.js -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script> <!-- 載入 Three.js 3D 引擎 -->
-  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" defer></script> <!-- 載入多人連線用的 Socket.IO 客戶端 -->
   <script src="scene.js"></script> <!-- 載入 Three.js 場景與控制程式 -->
+  <script src="https://cfchen58.synology.me:3443/mp.js" defer></script> <!-- 載入老師提供且不可修改的 MP 多人連線工具 -->
   <script src="sketch.js" defer></script> <!-- 載入 p5.js 介面與動畫入口 -->
 </head> <!-- 結束網頁標頭 -->
 <body> <!-- 開始網頁內容 -->
@@ -28,5 +28,12 @@
     <p>點地面移動，走進橘圈答對數學題完成集章。</p> <!-- 顯示角色移動與數學答題提示 -->
     <p id="network-status" aria-live="polite">正在連線至多人伺服器…</p> <!-- 顯示多人伺服器連線狀態 -->
   </aside> <!-- 結束玩家角色設定面板 -->
+  <section id="chat-panel" aria-label="多人聊天"> <!-- 建立多人聊天面板 -->
+    <div id="chat-log" aria-live="polite" aria-label="聊天訊息"></div> <!-- 顯示房間內聊天與系統訊息 -->
+    <form id="chat-form"> <!-- 建立聊天文字送出表單 -->
+      <input id="chat-input" type="text" maxlength="160" placeholder="輸入訊息…" aria-label="聊天訊息"> <!-- 提供多人聊天輸入欄 -->
+      <button type="submit">送出</button> <!-- 送出聊天訊息 -->
+    </form> <!-- 結束聊天表單 -->
+  </section> <!-- 結束多人聊天面板 -->
 </body> <!-- 結束網頁內容 -->
 </html> <!-- 結束 HTML 文件 -->

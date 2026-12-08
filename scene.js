@@ -24,14 +24,13 @@ let keyboardMovement = { up: false, down: false, left: false, right: false }; //
 let clickRaycaster; // 保存用於點擊地面的射線
 let groundPlane; // 保存用於滑鼠地點選取的水平平面
 let clockSeconds = 0; // 累計場景動畫時間
-const SERVER_URL = ""; // 留空時連線至目前網站同源伺服器，公開部署時填入伺服器網域
-const SERVER_ORIGIN = SERVER_URL ? (window.location.protocol === "https:" ? "https://" : "http://") + SERVER_URL : window.location.origin; // 依部署網址決定多人伺服器連線來源
+const SERVER_URL = 'https://cfchen58.synology.me:3443'; // 設定老師提供的全班共用多人伺服器
 const PLAYER_CHARACTER_ID = 0; // 設定目前玩家角色編號
-let multiplayerSocket = null; // 保存 Socket.IO 多人連線
 let remotePlayers = new Map(); // 保存其他玩家的 3D 角色模型
+let remotePlayerProfiles = new Map(); // 保存其他玩家透過自訂訊息分享的外觀
+let latestPlayerSnapshot = []; // 保存最新收到的多人玩家清單
 let multiplayerRank = []; // 保存伺服器傳來的完成人數排行榜
-let lastMoveSentAt = 0; // 記錄上次傳送玩家位置的時間
-let lastMoveSent = null; // 保存上次送出的玩家位置與角度
+let lastMPName = ""; // 保存上次加入老師伺服器的玩家暱稱
 const platformCenters = [-8, 0, 8]; // 定義三座平台的水平中心位置
 const platformSize = 7; // 定義每座正方平台的邊長
 const deckHeight = 0.52; // 定義平台路面高度
@@ -143,67 +142,83 @@ function setNetworkStatus(message, state) { // 更新角色面板中的多人連
   status.classList.toggle("network-online", state === "online"); // 連線成功時套用綠色狀態樣式
   status.classList.toggle("network-error", state === "error"); // 連線失敗時套用紅色狀態樣式
 } // 結束多人連線狀態更新
-function connectMultiplayer() { // 建立至 Synology 主機的 Socket.IO 連線
-  if (!SERVER_URL && window.location.hostname.endsWith("github.io")) { // GitHub Pages 僅提供靜態網頁而沒有 Node.js 伺服器
-    setNetworkStatus("GitHub Pages 沒有多人伺服器；本機請執行 npm start 測試", "error"); // 清楚說明 GitHub Pages 的伺服器限制
-    return; // 未設定公開伺服器網址時不連線至靜態網站
-  } // 結束 GitHub Pages 伺服器檢查
-  if (typeof window.io !== "function") { // 確認 Socket.IO 客戶端已成功載入
-    setNetworkStatus("多人連線元件載入失敗", "error"); // 明確顯示客戶端函式庫錯誤
-    return; // 保留單機場景並略過連線
-  } // 結束 Socket.IO 函式庫檢查
-  multiplayerSocket = window.io(SERVER_ORIGIN, { reconnection: true, timeout: 10000 }); // 連線伺服器並啟用自動重連
-  multiplayerSocket.on("connect", () => { // 伺服器連線成功時加入遊戲
-    setNetworkStatus("多人伺服器已連線，正在加入…", "online"); // 顯示連線成功與加入狀態
-    syncPlayerJoin(); // 傳送暱稱、角色編號與外觀
-  }); // 結束連線成功處理
-  multiplayerSocket.on("joined", () => { // 收到伺服器加入確認時同步初始狀態
-    lastMoveSentAt = 0; // 允許立即送出目前位置
-    lastMoveSent = null; // 清除上次連線保存的位置
-    syncPlayerMove(true); // 立即傳送玩家目前位置與面向
+function connectMultiplayer() { // 使用老師提供的 MP 工具連線全班共用伺服器
+  if (!window.MP) { // 確認老師提供的 MP 工具已載入
+    setNetworkStatus("多人連線工具 mp.js 尚未載入", "error"); // 顯示 MP 工具載入問題
+    return; // 工具未載入時停止多人連線初始化
+  } // 結束 MP 工具檢查
+  attachChatControls(); // 啟用多人聊天輸入介面
+  window.MP.on("status", (state, message) => { // 接收 MP 工具提供的連線狀態
+    setNetworkStatus(message || state, state === "online" ? "online" : state === "error" || state === "offline" ? "error" : "connecting"); // 依連線狀態更新畫面提示
+    if (state === "offline") clearRemotePlayers(); // 斷線時移除其他玩家模型
+  }); // 結束連線狀態事件
+  window.MP.on("welcome", () => { // 收到伺服器加入確認時同步玩家資料
+    syncPlayerJoin(); // 分享目前玩家外觀
+    syncPlayerMove(); // 傳送玩家目前位置與面向
     syncPlayerProgress(); // 傳送目前答題進度
-    setNetworkStatus("多人伺服器已連線", "online"); // 顯示多人連線完成
-  }); // 結束加入成功處理
-  multiplayerSocket.on("players", updateRemotePlayers); // 接收並更新其他玩家位置
-  multiplayerSocket.on("rank", (rank) => { // 接收伺服器排行榜
+  }); // 結束加入確認事件
+  window.MP.on("players", updateRemotePlayers); // 接收並更新同房間玩家清單
+  window.MP.on("chat", appendChatMessage); // 接收伺服器聊天與系統訊息
+  window.MP.on("rank", (rank) => { // 接收老師伺服器排行榜
     if (!Array.isArray(rank)) { // 檢查排行榜資料格式
       console.warn("多人伺服器傳回無效排行榜資料"); // 記錄格式錯誤以利除錯
       return; // 略過無效排行榜資料
     } // 結束排行榜格式檢查
-    multiplayerRank = rank; // 保存最新完成人數排行
-  }); // 結束排行榜接收
-  multiplayerSocket.on("round:reset", resetLocalRound); // 伺服器開新一局時同步重設本機集章狀態
-  multiplayerSocket.on("server:error", (payload) => { // 顯示伺服器回報的驗證訊息
-    const message = payload && typeof payload.message === "string" ? payload.message : "多人伺服器拒絕此操作"; // 驗證伺服器錯誤訊息型態
-    setNetworkStatus(message, "error"); // 在角色面板顯示伺服器訊息
-  }); // 結束伺服器錯誤處理
-  multiplayerSocket.on("connect_error", () => { // 處理無法連線或 HTTPS 設定錯誤
-    setNetworkStatus("無法連線至 " + SERVER_ORIGIN + "。請先執行 npm start，再開啟 http://localhost:3000/", "error"); // 顯示實際伺服器位址與本機啟動方式
-  }); // 結束連線錯誤處理
-  multiplayerSocket.on("disconnect", () => { // 處理伺服器連線中斷
-    clearRemotePlayers(); // 移除已離線的其他玩家模型
-    setNetworkStatus("多人伺服器連線中斷，正在重連…", "error"); // 顯示自動重連狀態
-  }); // 結束連線中斷處理
+    multiplayerRank = rank.map((entry) => ({ nickname: entry.name || entry.nickname || "玩家", elapsedMs: Number.isFinite(entry.elapsedMs) ? entry.elapsedMs : Number.isFinite(entry.timeMs) ? entry.timeMs : 0 })); // 整理排行榜顯示欄位
+  }); // 結束排行榜事件
+  window.MP.onMessage("profile", (appearance, senderId) => { // 接收其他玩家透過自訂訊息分享的外觀
+    if (typeof senderId !== "string") return; // 忽略沒有玩家識別碼的外觀訊息
+    remotePlayerProfiles.set(senderId, getRemoteAppearance(appearance)); // 保存遠端玩家外觀
+    updateRemotePlayers(latestPlayerSnapshot); // 立即套用更新後的角色外觀
+  }); // 結束自訂外觀訊息
+  window.MP.onMessage("round-reset", resetLocalRound); // 接收老師伺服器的新局自訂通知
+  lastMPName = playerSettings.nickname; // 記錄加入時的玩家暱稱
+  window.MP.connect(SERVER_URL, { name: playerSettings.nickname, look: PLAYER_CHARACTER_ID, room: "" }); // 依老師 MP API 加入全班共用房間
 } // 結束多人連線建立
-function syncPlayerJoin() { // 將目前玩家暱稱與角色外觀送往伺服器
-  if (!multiplayerSocket || !multiplayerSocket.connected || !playerSettings.nickname) return; // 尚未連線或沒有暱稱時略過同步
-  multiplayerSocket.emit("join", { nickname: playerSettings.nickname, characterId: PLAYER_CHARACTER_ID, appearance: getPlayerAppearance(playerSettings) }); // 傳送加入資料與自訂外觀
-} // 結束玩家加入同步
-function syncPlayerMove(force) { // 節流同步玩家位置與角色面向
-  if (!multiplayerSocket || !multiplayerSocket.connected || !player) return; // 尚未連線或角色尚未建立時略過同步
-  const now = performance.now(); // 讀取本機單調遞增時間以節流傳送頻率
-  if (!force && now - lastMoveSentAt < 100) return; // 最多每 0.1 秒傳送一次位置
-  const position = { x: player.position.x, z: player.position.z, facing: player.rotation.y }; // 整理伺服器需要的位置與面向
-  if (!force && lastMoveSent && Math.hypot(position.x - lastMoveSent.x, position.z - lastMoveSent.z) < 0.015 && Math.abs(position.facing - lastMoveSent.facing) < 0.02) return; // 角色未移動時略過重複封包
-  multiplayerSocket.emit("move", position); // 傳送位置更新給多人伺服器
-  lastMoveSentAt = now; // 記錄本次位置傳送時間
-  lastMoveSent = position; // 保存本次位置以比較下次變化
+function attachChatControls() { // 連結多人聊天輸入表單
+  const form = document.getElementById("chat-form"); // 取得多人聊天表單
+  const input = document.getElementById("chat-input"); // 取得多人聊天輸入欄
+  if (!form || !input) return; // 頁面尚未加入聊天介面時略過
+  form.addEventListener("submit", (event) => { // 監聽聊天表單送出事件
+    event.preventDefault(); // 避免表單重新載入頁面
+    const text = input.value.trim(); // 取得並清理聊天文字
+    if (!text || !window.MP || !window.MP.joined) return; // 忽略空訊息或尚未連線的送出
+    window.MP.chat(text); // 使用老師 MP API 傳送聊天訊息
+    input.value = ""; // 清空已送出的聊天輸入框
+  }); // 結束聊天表單事件
+} // 結束聊天輸入連結
+function appendChatMessage(message) { // 將伺服器聊天訊息安全加入聊天視窗
+  const log = document.getElementById("chat-log"); // 取得多人聊天訊息區
+  if (!log || !message || typeof message.text !== "string") return; // 略過無效聊天資料
+  const line = document.createElement("div"); // 建立單行聊天訊息
+  line.className = message.sys ? "chat-line chat-system" : "chat-line"; // 區分一般訊息與系統訊息
+  const speaker = document.createElement("strong"); // 建立訊息發送者名稱
+  speaker.textContent = message.sys ? "" : (message.name || "玩家") + "："; // 以純文字設定發送者避免 HTML 注入
+  const content = document.createElement("span"); // 建立聊天文字內容
+  content.textContent = message.text; // 以純文字呈現聊天內容
+  line.append(speaker, content); // 將發送者與訊息加入聊天行
+  log.appendChild(line); // 將聊天行加入訊息清單
+  while (log.children.length > 40) log.firstElementChild.remove(); // 限制畫面只保留最新 40 則訊息
+  log.scrollTop = log.scrollHeight; // 自動捲動至最新訊息
+} // 結束聊天訊息顯示
+function syncPlayerJoin() { // 將玩家暱稱與自訂外觀同步給同房間玩家
+  if (!window.MP || !playerSettings.nickname) return; // MP 工具或暱稱尚未準備時略過同步
+  if (window.MP.joined && playerSettings.nickname !== lastMPName) { // 暱稱變更時使用 MP 工具重新加入
+    lastMPName = playerSettings.nickname; // 保存最新暱稱避免重複重新加入
+    window.MP.rename(playerSettings.nickname); // 使用老師 MP API 更新玩家暱稱
+    return; // 等待重新加入後再分享外觀
+  } // 結束暱稱更新
+  if (window.MP.joined) window.MP.send("profile", getPlayerAppearance(playerSettings)); // 使用 MP 自訂訊息分享角色外觀
+} // 結束玩家外觀同步
+function syncPlayerMove() { // 使用老師 MP API 同步玩家位置與面向
+  if (!window.MP || !window.MP.joined || !player) return; // 尚未加入或玩家尚未建立時略過同步
+  window.MP.move(player.position.x, player.position.z, player.rotation.y); // 依 MP API 傳送水平位置與面向
 } // 結束玩家位置同步
-function syncPlayerProgress() { // 將答對題數與首次答對題數傳往伺服器
-  if (!multiplayerSocket || !multiplayerSocket.connected) return; // 尚未連線時略過進度同步
+function syncPlayerProgress() { // 使用老師 MP API 同步答對與首次答對題數
+  if (!window.MP || !window.MP.joined) return; // 尚未加入多人房間時略過進度同步
   const correct = stampData.filter((stamp) => stamp.collected).length; // 計算目前答對題數
   const firstTryCorrect = stampData.filter((stamp) => stamp.collected && stamp.firstTryCorrect).length; // 計算第一次就答對題數
-  multiplayerSocket.emit("progress", { correct: correct, firstTryCorrect: firstTryCorrect }); // 傳送答題進度給排行榜伺服器
+  window.MP.progress(correct, firstTryCorrect); // 依 MP API 傳送答題進度
 } // 結束答題進度同步
 function getRemoteAppearance(appearance) { // 驗證其他玩家公開的角色外觀
   const defaultAppearance = { shirtColor: "#5579c4", hairColor: "#59423a", hat: false, backpack: false, pet: false }; // 設定無效資料的安全預設外觀
@@ -224,18 +239,20 @@ function removeRemotePlayer(id) { // 從場景移除離線玩家並釋放資源
 } // 結束遠端玩家移除
 function clearRemotePlayers() { // 清除所有遠端玩家模型
   Array.from(remotePlayers.keys()).forEach(removeRemotePlayer); // 逐一移除並釋放遠端角色資源
+  remotePlayerProfiles.clear(); // 清除已離線玩家的外觀資料
 } // 結束遠端玩家清除
 function updateRemotePlayers(snapshot) { // 接收伺服器玩家快照並更新遠端角色目標
   if (!Array.isArray(snapshot)) { // 檢查伺服器玩家清單格式
     console.warn("多人伺服器傳回無效玩家資料"); // 記錄格式錯誤以利除錯
     return; // 略過無效玩家清單
   } // 結束玩家快照格式檢查
+  latestPlayerSnapshot = snapshot; // 保存快照供外觀自訂訊息更新角色模型
   const onlineIds = new Set(); // 保存本次快照中仍在線的玩家編號
   snapshot.forEach((state) => { // 逐一更新每位在線玩家
-    if (!state || typeof state.id !== "string" || state.id === multiplayerSocket.id) return; // 略過無效資料與本機玩家
-    if (typeof state.nickname !== "string" || !Number.isInteger(state.characterId) || !Number.isFinite(state.x) || !Number.isFinite(state.z) || !Number.isFinite(state.facing) || !isWalkablePoint(state.x, state.z)) return; // 驗證遠端玩家名稱、角色與座標
+    if (!state || typeof state.id !== "string" || state.me) return; // 略過無效資料與本機玩家
+    if (typeof state.name !== "string" || !Number.isFinite(state.x) || !Number.isFinite(state.z) || !Number.isFinite(state.r) || !isWalkablePoint(state.x, state.z)) return; // 驗證 MP 玩家名稱、座標與面向
     onlineIds.add(state.id); // 標記遠端玩家仍在線
-    const appearance = getRemoteAppearance(state.appearance); // 驗證遠端玩家外觀
+    const appearance = remotePlayerProfiles.get(state.id) || getRemoteAppearance(null); // 取得 MP 自訂訊息中的外觀或安全預設外觀
     let remote = remotePlayers.get(state.id); // 查找已建立的遠端角色
     if (remote && (remote.appearance.shirtColor !== appearance.shirtColor || remote.appearance.hairColor !== appearance.hairColor || remote.appearance.hat !== appearance.hat || remote.appearance.backpack !== appearance.backpack || remote.appearance.pet !== appearance.pet)) { // 外觀改變時重建遠端角色
       removeRemotePlayer(state.id); // 釋放舊外觀模型
@@ -244,18 +261,18 @@ function updateRemotePlayers(snapshot) { // 接收伺服器玩家快照並更新
     if (!remote) { // 尚未建立遠端角色時建立人物模型
       const model = makeHumanoid(appearance); // 依伺服器外觀建立遠端角色
       model.position.set(state.x, getWalkSurface(state.x, state.z) - 0.01, state.z); // 將角色放在伺服器位置
-      model.rotation.y = state.facing; // 設定角色初始面向
+      model.rotation.y = state.r; // 設定角色初始面向
       scene.add(model); // 將遠端角色加入 3D 場景
-      remote = { model: model, nickname: state.nickname, appearance: appearance, targetX: state.x, targetZ: state.z, targetFacing: state.facing }; // 保存遠端角色同步狀態
+      remote = { model: model, nickname: state.name, appearance: appearance, targetX: state.x, targetZ: state.z, targetFacing: state.r }; // 保存遠端角色同步狀態
       remotePlayers.set(state.id, remote); // 將遠端角色加入管理清單
     } // 結束遠端角色建立
-    remote.nickname = state.nickname; // 同步遠端玩家暱稱
+    remote.nickname = state.name; // 同步遠端玩家暱稱
     remote.targetX = state.x; // 更新遠端角色水平位置目標
     remote.targetZ = state.z; // 更新遠端角色深度位置目標
-    remote.targetFacing = state.facing; // 更新遠端角色朝向目標
-    remote.finished = state.finished === true; // 記錄遠端玩家完成狀態
+    remote.targetFacing = state.r; // 更新遠端角色朝向目標
+    remote.finished = state.done === true; // 記錄遠端玩家完成狀態
   }); // 結束遠端玩家快照更新
-  Array.from(remotePlayers.keys()).forEach((id) => { if (!onlineIds.has(id)) removeRemotePlayer(id); }); // 移除本次快照中已離線的玩家
+  Array.from(remotePlayers.keys()).forEach((id) => { if (!onlineIds.has(id)) { removeRemotePlayer(id); remotePlayerProfiles.delete(id); } }); // 移除本次快照中已離線的玩家
   setNetworkStatus("多人伺服器已連線｜" + snapshot.length + " 位玩家在線", "online"); // 顯示目前連線玩家數量
 } // 結束遠端玩家快照處理
 function updateRemoteActors(deltaSeconds) { // 平滑移動其他玩家並播放步行動畫
@@ -783,7 +800,7 @@ function updatePlayer(deltaSeconds) { // 更新玩家移動、步態與集章狀
     const activeStamp = stampData[activeQuizStamp]; // 取得目前顯示考題的地點
     if (Math.hypot(player.position.x - activeStamp.position[0], player.position.z - activeStamp.position[1]) > 0.9) activeQuizStamp = -1; // 超出考題範圍時關閉考題
   } // 結束離開考題範圍檢查
-  syncPlayerMove(false); // 節流同步本機玩家移動狀態
+  syncPlayerMove(); // 使用 MP 工具節流同步本機玩家移動狀態
 } // 結束玩家狀態更新
 function getSceneOverlayState() { // 整理供 p5.js 繪製的標籤與進度資料
   const project = (x, y, z) => { // 將 3D 世界位置換算成螢幕座標
